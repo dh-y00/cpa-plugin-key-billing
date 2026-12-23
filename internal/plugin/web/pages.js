@@ -1,77 +1,13 @@
 function createPages(role) {
   const account = role === "account";
-  const data = {
-    ...resources[role],
-    analysis: analysisQueries[role],
-    speed: speedQueries[role],
-    authFiles: authFilesQueries[role],
-    aiProviders: aiProvidersQueries[role],
-    keyDirectory,
-    ...Object.fromEntries(Object.entries(pagedLists[role]).map(([name, list]) => [name, list.query]))
-  };
+  const data = { ...resources[role], keyDirectory };
   const section = (names, render) => ({ sources: names.map((name) => data[name]), render, displayed: null });
   const keyedSection = (names, render) => section(account ? names : [...names, "keyDirectory"], render);
-  const keyFilter = account ? [] : [API_KEY_FILTER];
-  const result = {
-    analysis: {
-      timeRange: true,
-      currency: true,
-      autoRefresh: true,
-      filters: keyFilter,
-      queries: [data.analysis, data.speed],
-      load: (reload) => loadAnalysis(account, reload),
-      renderStatus: () => renderAnalysis(account),
-      sections: []
-    },
-    "request-events": {
-      timeRange: true,
-      currency: true,
-      autoRefresh: true,
-      filters: [...keyFilter, ...Object.values(REQUEST_EVENT_FILTERS)],
-      actions: () => requestEventActions(account),
-      count: () => pagedList("events", account).data?.total,
-      list: pagedLists[role].events,
-      sections: [keyedSection(["events"], () => renderRequestEvents(account))]
-    },
-    errors: {
-      timeRange: true,
-      autoRefresh: true,
-      filters: [...keyFilter, ...Object.values(ERROR_EVENT_FILTERS)],
-      actions: () => [eventExportAction("errors", account)],
-      count: () => pagedList("errors", account).data?.total,
-      list: pagedLists[role].errors,
-      sections: [keyedSection(["errors"], () => renderErrors(account))]
-    },
-    "ai-providers": {
-      timeRange: true,
-      currency: true,
-      autoRefresh: true,
-      filters: Object.values(AI_PROVIDER_FILTERS),
-      actions: () => (account ? [] : [aiBalanceAction()]),
-      actionColumn: "ai-providers-body",
-      count: () => aiProvidersQueries[role].value && filteredAIProviders(account).length,
-      queries: [data.aiProviders],
-      load: (reload) => readAIProviders(account, reload),
-      sections: [section(["aiProviders"], () => renderAIProviders(account))]
-    },
-    "auth-files": {
-      timeRange: true,
-      currency: true,
-      autoRefresh: true,
-      filters: Object.values(AUTH_FILE_FILTERS),
-      actions: () => authFileActions(account),
-      actionColumn: "auth-files-body",
-      count: () => authFilesQueries[role].value && filteredAuthFiles(account).length,
-      queries: [data.authFiles],
-      load: (reload) => readAuthFiles(account, reload),
-      sections: [section(["authFiles"], () => renderAuthFiles(account))]
-    }
-  };
+  const result = {};
   if (account) {
     result.subscription = {
       sections: [
         section(["subscription"], renderAccountSubscription),
-        section(["models", "catalog", "profile"], renderAccountModels),
         section(["routing"], renderAccountRouting)
       ]
     };
@@ -81,17 +17,12 @@ function createPages(role) {
       filters: Object.values(KEY_FILTERS),
       actions: keyActions,
       count: () => resources.admin.keys.value && filteredKeys().length,
-      sections: [keyedSection(["keys", "plans", "routes", "credentials"], renderKeys)]
+      sections: [keyedSection(["keys", "routes", "credentials"], renderKeys)]
     };
     result.settings = {
-      editors: ["plan", "route"],
-      list: pagedLists[role].logs,
+      editors: ["route"],
       sections: [
-        keyedSection(["plans", "keys"], renderPlans),
-        keyedSection(["routes", "keys", "credentials"], renderRoutes),
-        section(["catalog"], renderPriceTable),
-        section(["priceStatus", "catalog"], renderReferencePriceStatus),
-        section(["logs"], renderPluginLogs)
+        keyedSection(["routes", "keys", "credentials"], renderRoutes)
       ]
     };
   }
@@ -116,7 +47,6 @@ function createPages(role) {
     if (account) page.sources.unshift(data.profile);
     page.task = null;
   }
-  if (account) result["auth-files"].sections[0].sources.push(data.profile);
   return result;
 }
 const pages = { admin: createPages("admin"), account: createPages("account") };

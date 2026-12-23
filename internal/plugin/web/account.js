@@ -16,20 +16,11 @@ function renderAccountSubscription() {
     $("account-concurrency"),
     !data.value ? "—" : int(concurrency.current) + " / " + (Number(concurrency.limit || 0) > 0 ? int(concurrency.limit) : "∞")
   );
-  setText(
-    $("account-plan-name"),
-    !data.value
-      ? m("ui.subscription_quota")
-      : displayLabel(subscription.name || (subscription.unlimited ? m("ui.no_subscription_plan") : m("ui.subscription_quota")))
-  );
-  $("account-plan-status").className = "tag " + (subscription.blocked ? "bad" : "plain");
-  setText(
-    $("account-plan-status"),
-    !data.value ? "" : subscription.unlimited ? m("ui.unlimited") : subscription.blocked ? m("ui.quota_exhausted") : m("ui.active")
-  );
-  const target = $("account-windows");
-  if (renderDataPending(target, [data], m("ui.loading_subscription_status"))) return;
-  target.replaceChildren(renderQuotaWindows(subscription, true));
+  setText($("account-plan-name"), m("ui.access_permissions"));
+  const blocked = data.value && !subscription.unlimited;
+  $("account-plan-status").className = "tag " + (blocked ? "bad" : "plain");
+  setText($("account-plan-status"), !data.value ? "—" : m(blocked ? "ui.permission_blocked" : "ui.active"));
+  setText($("account-windows"), m("ui.permission_note"));
 }
 
 // /v1/models already applies the key's routing rules.

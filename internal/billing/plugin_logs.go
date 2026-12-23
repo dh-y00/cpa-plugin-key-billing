@@ -1,7 +1,6 @@
 package billing
 
 import (
-	"fmt"
 	"time"
 )
 
@@ -35,19 +34,8 @@ type PluginLogPage struct {
 	NextBeforeID int64                  `json:"next_before_id,omitempty"`
 }
 
-// Panics may be reported before the store exists, and a failed write must not log again.
-func (s *Store) AddPluginLog(level PluginLogLevel, format string, args ...any) {
-	if s == nil {
-		return
-	}
-	_, _ = withRepository(s, func(repo Repository) (struct{}, error) {
-		if level == PluginLogDebug && !s.cfg.Debug {
-			return struct{}{}, nil
-		}
-		entry := PluginLog{At: s.Now(), Level: level, Message: fmt.Sprintf(format, args...)}
-		return struct{}{}, repo.AppendPluginLog(entry, entry.At.Add(-PluginLogRetention))
-	})
-}
+// Permission-only build: even errors and debug messages can contain request data.
+func (s *Store) AddPluginLog(level PluginLogLevel, format string, args ...any) {}
 
 func (s *Store) PluginLogsPage(query PluginLogQuery) (PluginLogPage, error) {
 	retention := s.Now().Add(-PluginLogRetention)

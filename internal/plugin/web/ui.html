@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>CPA Key Billing</title>
+    <title>CPA Key Access</title>
     <script>
       /*standalone.js*/
     </script>
@@ -56,7 +56,7 @@
           <div class="app-title">
             <h1>
               <span data-lucide-icon="key" aria-hidden="true"></span>
-              <span class="admin-only">CPA Key Billing</span>
+              <span class="admin-only">CPA Key Access</span>
               <span class="account-only" data-i18n="ui.api_key_usage">API Key Usage</span>
             </h1>
             <span id="account-identity" class="account-only muted mono mask-blur"></span>
@@ -124,7 +124,7 @@
           <p class="muted" data-i18n="ui.this_api_key_is_valid_but_the_plugin_has_not_received_any_attributable_usage_yet">This API key is valid. Usage will appear here after the plugin receives a usage record for it.</p>
         </section>
 
-        <section id="tab-keys" class="page-view hidden"><div class="card"><div id="keys-body"></div></div></section>
+        <section id="tab-keys" class="page-view hidden"><p class="muted small" data-i18n="ui.permission_note"></p><div class="card"><div id="keys-body"></div></div></section>
 
         <section id="tab-subscription" class="page-view hidden">
           <div class="stats account-subscription-stats">
@@ -142,7 +142,7 @@
             </div>
           </div>
           <div class="card" id="account-access-card"> <h2 data-i18n="ui.access_permissions">Access permissions</h2> <div id="account-access"></div> </div>
-          <div class="card"> <h2 data-i18n="ui.model_prices">Model prices</h2> <div id="account-models" class="account-models"></div> </div>
+          <div class="card hidden"> <h2 data-i18n="ui.model_prices">Model prices</h2> <div id="account-models" class="account-models"></div> </div>
         </section>
 
         <section id="tab-analysis" class="page-view hidden"><div id="analysis-body"></div></section>
@@ -170,7 +170,7 @@
         </section>
 
         <section id="tab-settings" class="page-view hidden">
-          <div class="card">
+          <div class="card hidden">
             <div class="section-header"> <h2 data-i18n="ui.subscription_plans">Subscription plans</h2> <div class="section-actions"><button id="plan-new" type="button" class="labeled-icon-button"><span data-lucide-icon="plus" aria-hidden="true"></span><span data-i18n="ui.create_plan">Create plan</span></button></div> </div>
             <div id="plans-body"></div>
           </div>
@@ -178,7 +178,7 @@
             <div class="section-header"> <h2 data-i18n="ui.routing_rules">Routing rules</h2> <div class="section-actions"><button id="route-new" type="button" class="labeled-icon-button"><span data-lucide-icon="plus" aria-hidden="true"></span><span data-i18n="ui.create_rule">Create rule</span></button></div> </div>
             <div id="routes-body"></div>
           </div>
-          <div class="card">
+          <div class="card hidden">
             <div class="section-header">
               <h2><span data-i18n="ui.model_pricing">Model pricing</span><span class="section-note" data-i18n="ui.per_1m_tokens">per 1M tokens</span></h2>
               <div id="price-filters" class="filter-bar"></div>
@@ -190,7 +190,7 @@
             <div id="prices-body"></div>
             <p id="price-status" class="muted small table-footnote"></p>
           </div>
-          <div class="card event-list-card plugin-log-card">
+          <div class="card event-list-card plugin-log-card hidden">
             <div class="section-header">
               <h2><span data-i18n="ui.plugin_logs">Plugin logs</span><span id="plugin-log-count" class="count-badge"></span></h2>
               <div id="plugin-log-filters" class="filter-bar"></div>

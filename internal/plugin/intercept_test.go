@@ -5,7 +5,6 @@ import (
 	"errors"
 	"maps"
 	"net/http"
-	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -384,23 +383,10 @@ func TestAfterAuthEnforcesCredentialRoutesAndRecordsResults(t *testing.T) {
 				t.Fatalf("completion leaked %d concurrency slots", current)
 			}
 			page, err := app.store.PluginLogsPage(billing.PluginLogQuery{Levels: []billing.PluginLogLevel{billing.PluginLogDebug, billing.PluginLogError}, Limit: 10})
-			if err != nil || len(page.Entries) == 0 || !strings.HasPrefix(page.Entries[0].Message, "route ") {
-				t.Fatalf("entries=%+v err=%v", page.Entries, err)
+			if err != nil || len(page.Entries) != 0 {
+				t.Fatalf("unexpected permission log: %+v err=%v", page.Entries, err)
 			}
-			var row map[string]any
-			if err := json.Unmarshal([]byte(strings.TrimPrefix(page.Entries[0].Message, "route ")), &row); err != nil {
-				t.Fatal(err)
-			}
-			if row["credential_policy"] != "restricted" || row["credential_result"] != tc.want || row["outcome"] != outcome {
-				t.Fatalf("row=%+v", row)
-			}
-			if tc.want == "allow" && !strings.HasPrefix(row["selected_credential"].(string), "codex · ") {
-				t.Fatalf("selected credential was not named by its host identity: %+v", row)
-			}
-			if rejected && (page.Entries[0].Level != billing.PluginLogError || row["credential_error"] == nil) {
-				t.Fatalf("rejection is not an actionable error: %+v", page.Entries[0])
-			}
-			if strings.Contains(page.Entries[0].Message, "dummy upstream secret") || strings.Contains(string(response.ResponseBody), "dummy upstream secret") {
+			if strings.Contains(string(response.ResponseBody), "dummy upstream secret") {
 				t.Fatal("host error leaked into the route log or the client response")
 			}
 			if len(requestEventEntries(t, app)) != 0 {
@@ -462,17 +448,8 @@ func TestAfterAuthAllowsAnotherCredentialAfterADeniedOne(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	routes := slices.DeleteFunc(page.Entries, func(entry billing.PluginLog) bool { return !strings.HasPrefix(entry.Message, "route ") })
-	if len(routes) != 1 || routes[0].Level != billing.PluginLogDebug {
-		t.Fatalf("route logs = %+v, want one debug entry", routes)
-	}
-	var row map[string]any
-	if err := json.Unmarshal([]byte(strings.TrimPrefix(routes[0].Message, "route ")), &row); err != nil {
-		t.Fatal(err)
-	}
-	if row["credential_result"] != "allow" || row["selected_credential"] != "codex · allowed@example.com" || row["credential_error"] != nil ||
-		row["outcome"] != "succeeded" || row["status"] != float64(200) {
-		t.Fatalf("row = %+v, want only the allowed selection", row)
+	if len(page.Entries) != 0 {
+		t.Fatalf("unexpected route logs: %+v", page.Entries)
 	}
 }
 
@@ -529,7 +506,7 @@ func TestAdmissionRefusesModelsNoAllowedCredentialServes(t *testing.T) {
 		t.Fatalf("response=%+v body=%s", response, response.ResponseBody)
 	}
 	page, err := app.store.PluginLogsPage(billing.PluginLogQuery{Limit: 1})
-	if err != nil || len(page.Entries) != 1 || page.Entries[0].Level != billing.PluginLogError || !strings.Contains(page.Entries[0].Message, `"credential_result":"no_credential"`) {
+	if err != nil || len(page.Entries) != 0 {
 		t.Fatalf("entries=%+v err=%v", page.Entries, err)
 	}
 	for _, test := range []struct {

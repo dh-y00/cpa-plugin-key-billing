@@ -1,3 +1,9 @@
+# CPA Key Access
+
+本分支是基于 v1.5.6 的权限版。保留账号、模型、路由、并发控制；不注册用量回调，不记录请求明细和插件日志。用量由外部 Keeper 统计。已有套餐绑定会拒绝请求（429），须核实后手动解绑。保留旧数据库，不删除历史。允许未定价模型时跳过价格加载。下方为上游文档，原版安装脚本不安装此分支。
+
+---
+
 <div align="center">
   <h1>CPA Key Billing</h1>
   <p><strong><a href="https://github.com/router-for-me/CLIProxyAPI">CLIProxyAPI</a> 下游 API Key 计费、额度与路由管理插件。</strong></p>

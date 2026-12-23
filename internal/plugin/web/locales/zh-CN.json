@@ -1,4 +1,8 @@
 {
+  "ui.permission_note": "仅执行权限控制，统计请查看 Keeper。绑定计量套餐的 Key 将被拒绝（429）。",
+  "ui.unbind_permission_plan": "解除绑定",
+  "ui.confirm_permission_unbind": "解除套餐后，此 Key 将不再受套餐配额限制，路由与并发限制仍生效。确认解除？",
+  "ui.permission_blocked": "套餐已拦截",
   "ui.choose_an_access_method": "选择访问方式",
   "ui.switch_theme": "切换主题",
   "ui.access_method": "访问方式",

@@ -18,8 +18,8 @@ const embedded = window.parent !== window;
 document.body.classList.toggle("embedded", embedded);
 // The first view of each role is its default.
 const ROLE_TABS = {
-  admin: ["keys", "analysis", "request-events", "errors", "auth-files", "ai-providers", "settings"],
-  account: ["subscription", "analysis", "request-events", "errors", "auth-files", "ai-providers"]
+  admin: ["keys", "settings"],
+  account: ["subscription"]
 };
 const PAGE_ROUTE_KEY = "cpa-key-billing.route.v1." + (embedded ? "embedded" : "standalone");
 

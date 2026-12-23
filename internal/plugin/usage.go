@@ -2,7 +2,6 @@ package plugin
 
 import (
 	"encoding/json"
-	"fmt"
 	"math"
 	"net/url"
 	"regexp"
@@ -14,49 +13,7 @@ import (
 )
 
 func (a *App) handleUsage(raw []byte) ([]byte, error) {
-	var record UsageRecord
-	if errUnmarshal := json.Unmarshal(raw, &record); errUnmarshal != nil {
-		return nil, fmt.Errorf("Parse usage record: %w", errUnmarshal)
-	}
-	if !a.store.Enabled() {
-		return OKEnvelope(struct{}{})
-	}
-	scope := billing.CallerScope(record.APIKey)
-	at := a.store.Now()
-	event := billing.UsageEvent{
-		RequestOrigin:        a.findRequestOrigin(record.TraceID, scope),
-		Execution:            record.executionMetadata(),
-		Stream:               record.Stream,
-		Scope:                scope,
-		KeyPreview:           billing.PreviewKey(record.APIKey),
-		AuthIndex:            record.AuthIndex,
-		Provider:             record.Provider,
-		ExecutorType:         record.ExecutorType,
-		AuthType:             record.AuthType,
-		Quota:                usageQuotaReport(record, at),
-		Account:              a.usageAccount(record),
-		ReasoningEffort:      record.ReasoningEffort,
-		ServiceTier:          record.ServiceTier,
-		EffectiveServiceTier: record.EffectiveServiceTier,
-		ResponseServiceTier:  record.ResponseServiceTier,
-		UpstreamModel:        record.Model,
-		ResponseModel:        record.ResponseModel,
-		RouteModel:           record.Alias,
-		RequestedAt:          record.RequestedAt,
-		Latency:              record.Latency,
-		TTFT:                 record.TTFT,
-		Breakdown:            usageBreakdown(record),
-		At:                   at,
-	}
-	var errRecord error
-	if record.Failed {
-		errRecord = a.store.RecordUsageError(event, usageFailureDetails(record.Failure))
-	} else {
-		errRecord = a.store.RecordUsage(event)
-	}
-	if errRecord != nil {
-		return nil, fmt.Errorf("Record usage: %w", errRecord)
-	}
+	// Acknowledge legacy hosts without decoding or storing request details.
 	return OKEnvelope(struct{}{})
 }
 

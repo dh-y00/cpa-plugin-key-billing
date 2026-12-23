@@ -18,33 +18,13 @@ func (s *Store) Authorize(scope string, at time.Time) Decision {
 	if scope == "" {
 		return allowed
 	}
-	if at.IsZero() {
-		at = s.Now()
-	}
-	decision := updateResult(s, func(state *State) (Decision, Changes) {
-		key := state.Keys[scope]
-		if key == nil || key.PlanID == "" {
-			return allowed, Changes{}
+	// Every plan requires metering. Never grant unlimited access when the
+	// accounting callback is disabled, even for a stale plan binding.
+	decision := allowed
+	s.read(func(state *State) {
+		if key := state.Keys[scope]; key != nil && key.PlanID != "" {
+			decision = Decision{PlanID: key.PlanID}
 		}
-		plan := state.FindPlan(key.PlanID)
-		if plan == nil {
-			return allowed, Changes{}
-		}
-		changed := settleQuota(scope, key, plan, at)
-		view := quotaView(key.Cycles, plan, s.cfg.CNYPerUSD, at)
-		if !view.Blocked {
-			if key.Cycles.activate(plan, at) {
-				changed.Keys = []string{scope}
-			}
-			if plan.SharedQuota && plan.Cycles.activate(plan, at) {
-				changed.PlanCycles = []string{plan.ID}
-			}
-			view = quotaView(key.Cycles, plan, s.cfg.CNYPerUSD, at)
-		}
-		return Decision{Allowed: !view.Blocked, PlanID: plan.ID, PlanName: plan.Name, QuotaView: view}, changed
 	})
-	if decision.Allowed {
-		s.blocked.clear(scope)
-	}
 	return decision
 }

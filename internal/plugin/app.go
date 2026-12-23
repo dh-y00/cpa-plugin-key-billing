@@ -124,7 +124,9 @@ func (a *App) register(raw []byte) (Registration, error) {
 	}
 	a.scheduler.configure(cfg.Routing, cfg.Enabled)
 	// Refresh records its result; a download failure does not disable custom prices.
-	_, _ = a.store.EnsureReferencePrices()
+	if !cfg.AllowUnpricedModels {
+		_, _ = a.store.EnsureReferencePrices()
+	}
 	a.schedulerReject.Store(schemaVersion >= SchedulerRejectSchemaVersion)
 	return registration(schemaVersion, cfg.Enabled), nil
 }
@@ -209,7 +211,7 @@ func registration(schemaVersion uint32, enabled bool) Registration {
 			ResponseInterceptor:                  enabled,
 			ResponseInterceptorOmitRequestBodies: enabled && schemaVersion >= ResponseOmitRequestBodiesSchemaVersion,
 			RequestLifecyclePlugin:               true,
-			UsagePlugin:                          true,
+			UsagePlugin:                          false,
 			ManagementAPI:                        true,
 			Scheduler:                            true,
 			SchedulerAcrossPriorities:            true,

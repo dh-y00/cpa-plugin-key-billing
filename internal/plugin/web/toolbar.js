@@ -1,6 +1,6 @@
 const TAB_LABELS = {
   keys: "API Key",
-  subscription: m("ui.subscription"),
+  subscription: m("ui.access_permissions"),
   analysis: m("ui.analysis"),
   "request-events": m("ui.request_events"),
   errors: m("ui.error_events"),

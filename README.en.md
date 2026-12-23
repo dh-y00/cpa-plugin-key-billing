@@ -1,3 +1,9 @@
+# CPA Key Access
+
+Access-only fork of v1.5.6. Keeps credential, model, routing and concurrency controls. No usage callback or request/plugin logging. Use Keeper separately. Metered keys fail closed (429) until explicitly unbound. Existing storage is retained. Pricing lookups are skipped when unpriced models are allowed. The upstream documentation and installer below refer to the original release, not this branch.
+
+---
+
 <div align="center">
   <h1>CPA Key Billing</h1>
   <p><strong>Per-key billing, subscription quotas, and routing for <a href="https://github.com/router-for-me/CLIProxyAPI">CLIProxyAPI</a>.</strong></p>

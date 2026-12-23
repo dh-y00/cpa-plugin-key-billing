@@ -69,22 +69,7 @@ function writeKeyPlan(scope, planID) {
 }
 
 function renderKeySelectionActions(keys) {
-  const plans = resources.admin.plans.value;
   return [
-    keySelection.action(m("ui.reset_quota"), keys.filter((key) => !key.unlimited), resetSelectedKeys),
-    keySelection.select(
-      m("ui.subscription_plans"),
-      [
-        el("option", { value: "", text: m("ui.unlimited") }),
-        ...(plans || []).map((plan) => el("option", { value: plan.id, text: plan.name || plan.id }))
-      ],
-      (planID) =>
-        keySelection.run(keys, (key) => writeKeyPlan(key.scope, planID), {
-          keepSelection: true,
-          success: m("ui.subscription_plan_updated")
-        }),
-      !plans
-    ),
     keySelection.select(
       m("ui.concurrency_limit"),
       [
@@ -142,16 +127,16 @@ function renderKeys() {
   if (currentRole !== "admin" || currentTab !== "keys") return false;
   closeHoverTooltip();
   if (renderDataPending($("keys-body"), [resources.admin.keys], m("ui.loading"), "empty section-loading")) return;
-  const plans = resources.admin.plans.value;
-  renderCollection($("keys-body"), filteredKeys(), {
+  const rows = filteredKeys();
+  const legacyPlans = rows.some((view) => view.plan_id);
+  renderCollection($("keys-body"), rows, {
     selection: keySelection,
     headers: [
       "",
       "API Key",
-      m("ui.subscription_plans"),
+      ...(legacyPlans ? [m("ui.subscription_plans")] : []),
       m("ui.routing_rules"),
       m("ui.concurrency_limit"),
-      m("ui.subscription_quota"),
       m("ui.status"),
       m("ui.actions")
     ],
@@ -159,34 +144,15 @@ function renderKeys() {
       const deleted = !!view.deleted_at;
       const saving = adminUIState.keySubmissions.has(view.scope) || keySelection.running;
       const name = apiKeyIdentity(view).primary;
-      const select = el(
-        "ui-select",
-        {
-          class: "key-plan-select",
-          searchable: true,
-          name: "plan_id",
-          disabled: deleted || saving || !plans,
-          "data-tip": !plans ? resources.admin.plans.error || m("ui.loading_subscription_plans") : null,
-          "aria-label": m("ui.subscription_plan_for_value", { v0: name }),
-          onchange: (event) =>
-            guard(async () => {
-              const planID = event.target.value;
-              event.target.value = view.plan_id || "";
-              await submitKeyChange(view.scope, async () => {
-                await writeKeyPlan(view.scope, planID);
-                notify(m("ui.subscription_plan_updated"));
-              });
-            })
-        },
-        el("option", { value: "", text: m("ui.unlimited") }),
-        view.plan_id && !(plans || []).some((plan) => plan.id === view.plan_id)
-          ? el("option", { value: view.plan_id, selected: true, text: displayLabel(view.plan_name || view.plan_id) })
-          : null,
-        (plans || []).map((plan) => el("option", { value: plan.id, selected: plan.id === view.plan_id }, displayLabel(plan.name || plan.id))
-        )
-      );
-
-      const usage = renderQuotaWindows(view);
+      const select = view.plan_id
+        ? el("button", {
+            class: "link danger",
+            text: displayLabel(view.plan_name || view.plan_id) + " · " + m("ui.unbind_permission_plan"),
+            disabled: deleted || saving,
+            onclick: () => openActionDialog(m("ui.unbind_permission_plan"), m("ui.confirm_permission_unbind"), undefined,
+              () => submitKeyChange(view.scope, () => writeKeyPlan(view.scope, "")))
+          })
+        : "—";
 
       const currentConcurrencyLimit = Number(view.concurrency_limit || 0);
       const concurrencyValues = CONCURRENCY_OPTIONS.includes(currentConcurrencyLimit)
@@ -244,10 +210,9 @@ function renderKeys() {
             ]
           })
         ),
-        el("td", {}, select),
+        ...(legacyPlans ? [el("td", {}, select)] : []),
         el("td", {}, renderKeyRoutes(view)),
         el("td", {}, concurrency),
-        el("td", {}, usage),
         el(
           "td",
           {},
@@ -257,23 +222,13 @@ function renderKeys() {
                 text: m("ui.deleted"),
                 "data-tip": m("ui.removed_from_cpa_configuration_on_value", { v0: new Date(view.deleted_at).toLocaleString(locale()) })
               })
-            : view.blocked
-              ? el("span", { class: "tag bad", text: m("ui.quota_exhausted") })
-              : el("span", { class: "tag " + (view.unlimited ? "plain" : "ok"), text: view.unlimited ? m("ui.unlimited") : m("ui.active") })
+            : view.plan_id
+              ? el("span", { class: "tag bad", text: m("ui.permission_blocked") })
+              : el("span", { class: "tag ok", text: m("ui.active") })
         ),
         el(
           "td",
           { class: "small" },
-          el("button", {
-            class: "link",
-            text: m("ui.reset"),
-            disabled: deleted || view.unlimited || saving,
-            onclick: () =>
-              openActionDialog(m("ui.reset_subscription_quota"), quotaResetNote([view]), undefined, async () => {
-                await mutateAdmin("POST", "/keys/reset", { mode: "all", scopes: [view.scope] });
-                notify(m("ui.subscription_quota_reset"));
-              })
-          }),
           el("button", {
             class: "link",
             text: m("ui.label"),
@@ -417,7 +372,6 @@ function cpamcLabels() {
 function keyActions() {
   return [
     ...(embedded ? [{ label: m("ui.import_labels"), icon: "import", run: openLabelImport }] : []),
-    { label: m("ui.reset_all_quotas"), icon: "rotate-cw-clock", danger: true, run: confirmQuotaReset }
   ];
 }
 
